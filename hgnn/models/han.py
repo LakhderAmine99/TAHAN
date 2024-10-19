@@ -1,0 +1,3 @@
+from torch_geometric.nn import HANConv
+
+class HAN(): ...
