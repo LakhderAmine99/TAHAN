@@ -1,3 +1,12 @@
-from torch_geometric.transforms import AddRandomWalkPE, AddRandomMetaPaths, AddMetaPaths, AddRemainingSelfLoops, AddSelfLoops, AddLaplacianEigenvectorPE, Cartesian
 
-class TAHAN(): ...
+class TAHAN():
+    """_summary_
+    """
+    def __init__(self) -> None:
+        pass
+
+    def forward(self):
+        """_summary_
+        """
+        return
+    
