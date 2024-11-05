@@ -18,6 +18,28 @@ class Transformer(torch.nn.Module):
         """_summary_
         """
 
+class TypeSpecificAttentionAggregator(nn.Module):
+    """_summary_
+
+    Args:
+        nn (_type_): _description_
+    """
+
+    # pylint: disable=missing-docstring
+    def forward(self):
+        return
+
+class TypeAwareAttentionAggregator(nn.Module):
+    """_summary_
+
+    Args:
+        nn (_type_): _description_
+    """
+
+    # pylint: disable=missing-docstring
+    def forward(self):
+        return
+
 # def type_specific_attention_aggregator(): ...
 
 # def type_aware_attention_aggregator(): ...
@@ -86,6 +108,7 @@ class TAHANConv(nn.Module):
         x_node_dict, out_dict= {}, {}
         heads, dim = self.heads, self.out_channels // self.heads
 
+        # type projection
         for node_type, x in x_dict.items():
             x_node_dict[node_type] = self.type_proj[node_type](x).view(-1, heads, dim)
             out_dict[node_type] = []
