@@ -5,11 +5,11 @@ from typing import Union, Dict, Tuple, List
 import torch
 import torch.nn.functional as F 
 from torch import nn
-from torch_geometric.nn.conv import MessagePassing, HANConv, RGATConv
+from torch_geometric.nn.conv import MessagePassing, HANConv, RGATConv, HGTConv
 from torch_geometric.typing import Tensor, SparseTensor
 from torch_geometric.utils import softmax
 
-class Transformer(torch.nn.Module):
+class TransformerAggregator(torch.nn.Module):
     """_summary_
     Args:
         torch (_type_): _description_
@@ -39,10 +39,6 @@ class TypeAwareAttentionAggregator(nn.Module):
     # pylint: disable=missing-docstring
     def forward(self):
         return
-
-# def type_specific_attention_aggregator(): ...
-
-# def type_aware_attention_aggregator(): ...
 
 class TAHANConv(nn.Module):
     """_summary_
@@ -189,130 +185,3 @@ class TAHANConv(nn.Module):
 
     def __repr__(self) -> str:
         pass
-
-# import torch
-# import torch.nn as nn
-# from torch import Tensor
-# from torch.nn.functional import softmax
-# from typing import Dict, Tuple, Union
-
-# class TAHANConv(nn.Module):
-#     """Implementation of TAHANConv for type-specific and type-aware aggregation in heterogeneous graphs."""
-    
-#     def __init__(
-#         self,
-#         in_channels: Dict[str, int],
-#         out_channels: int,
-#         metadata: Tuple[Dict[str, int], Tuple[str, str, str]],
-#         heads: int = 1,
-#         dropout: float = 0.6
-#     ) -> None:
-#         super().__init__()
-        
-#         self.in_channels = in_channels
-#         self.out_channels = out_channels
-#         self.metadata = metadata
-#         self.heads = heads
-#         self.dropout = dropout
-        
-#         # Linear layers for node-type transformations
-#         self.type_proj = nn.ModuleDict({
-#             node_type: nn.Linear(in_features=in_dim, out_features=self.out_channels)
-#             for node_type, in_dim in self.in_channels.items()
-#         })
-        
-#         # Parameters for edge-type-specific transformations
-#         self.lin_src = nn.ParameterDict()
-#         self.lin_dst = nn.ParameterDict()
-        
-#         for edge_type in metadata[1]:
-#             edge_type = '__'.join(edge_type)
-#             self.lin_src[edge_type] = nn.Parameter(torch.empty(1, heads, self.out_channels // heads))
-#             self.lin_dst[edge_type] = nn.Parameter(torch.empty(1, heads, self.out_channels // heads))
-        
-#         self.reset_parameters()
-
-#     def reset_parameters(self):
-#         """Initialize parameters."""
-#         for proj in self.type_proj.values():
-#             nn.init.xavier_uniform_(proj.weight)
-#         for param in self.lin_src.values():
-#             nn.init.xavier_uniform_(param)
-#         for param in self.lin_dst.values():
-#             nn.init.xavier_uniform_(param)
-
-#     def forward(
-#         self,
-#         x_dict: Dict[str, Tensor],
-#         edge_index_dict: Dict[Tuple[str, str, str], Tensor],
-#         with_type_specific_attention_weights: bool = False,
-#         with_type_aware_attention_weights: bool = False
-#     ) -> Dict[str, Tensor]:
-#         """Forward propagation in the TAHANConv layer."""
-        
-#         # Step 1: Apply node-type transformation
-#         x_node_dict = {
-#             node_type: self.type_proj[node_type](x) for node_type, x in x_dict.items()
-#         }
-        
-#         # Step 2: Type-specific aggregation for each edge type
-#         out_dict = {}
-#         for edge_type, edge_index in edge_index_dict.items():
-#             src_type, _, dst_type = edge_type
-#             edge_type = '__'.join(edge_type)
-            
-#             lin_src = self.lin_src[edge_type]
-#             lin_dst = self.lin_dst[edge_type]
-            
-#             x_src = x_node_dict[src_type]
-#             x_dst = x_node_dict[dst_type]
-            
-#             alpha_src = (x_src.unsqueeze(1) * lin_src).sum(dim=-1)
-#             alpha_dst = (x_dst.unsqueeze(1) * lin_dst).sum(dim=-1)
-            
-#             # Propagate with attention mechanism
-#             out = self.propagate(edge_index, x=(x_src, x_dst), alpha=(alpha_src, alpha_dst))
-#             out = nn.ReLU()(out)  # Apply ReLU after aggregation
-#             if dst_type in out_dict:
-#                 out_dict[dst_type] += out
-#             else:
-#                 out_dict[dst_type] = out
-
-#         return out_dict
-
-#     def message(
-#         self,
-#         x_j: Tensor,
-#         alpha_i: Tensor,
-#         alpha_j: Tensor,
-#         index: Tensor,
-#         ptr: None = None
-#     ) -> Tensor:
-#         """Compute message with attention."""
-        
-#         alpha = alpha_i + alpha_j
-#         alpha = nn.LeakyReLU(0.2)(alpha)
-#         alpha = softmax(alpha, index, ptr)
-#         alpha = nn.Dropout(self.dropout)(alpha)
-#         out = x_j * alpha.view(-1, self.heads, 1)
-#         return out
-    
-#     def propagate(
-#         self,
-#         edge_index: Tensor,
-#         x: Tuple[Tensor, Tensor],
-#         alpha: Tuple[Tensor, Tensor]
-#     ) -> Tensor:
-#         """Custom propagate function for message passing."""
-        
-#         src, dst = edge_index
-#         x_src, x_dst = x
-#         alpha_src, alpha_dst = alpha
-
-#         messages = self.message(x_src[src], alpha_src[src], alpha_dst[dst], index=dst)
-#         out = torch.zeros_like(x_dst).scatter_add_(0, dst.unsqueeze(-1).expand(-1, x_dst.size(1)), messages)
-        
-#         return out
-
-#     def __repr__(self) -> str:
-#         return f"{self.__class__.__name__}(in_channels={self.in_channels}, out_channels={self.out_channels}, heads={self.heads})"

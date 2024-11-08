@@ -54,7 +54,8 @@ class MetaPathTransform:
     def __sample(
         self, 
         edge_index: torch.Tensor, 
-        max_sampled_neighbors: int
+        max_sampled_neighbors: int,
+        allow_duplications: bool
     ):
         """_summary_
         """
