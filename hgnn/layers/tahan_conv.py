@@ -1,13 +1,157 @@
 """_summary_
 """
 # pylint: disable=unused-import
-from typing import Union, Dict, Tuple, List
+from typing import Union, Dict, Tuple, List, Any, Optional
 import torch
 import torch.nn.functional as F 
 from torch import nn
-from torch_geometric.nn.conv import MessagePassing, HANConv, RGATConv, HGTConv
+from torch_geometric.nn.conv import MessagePassing, HANConv, RGATConv, HGTConv, GATConv
 from torch_geometric.typing import Tensor, SparseTensor
 from torch_geometric.utils import softmax
+
+class TypeSpecificAttentionAggregator(MessagePassing):
+    """_summary_
+
+    Args:
+        nn (_type_): _description_
+    """
+    def __init__(
+        self,
+        out_channels: int,
+        metadata: Tuple[List[str], List[Tuple[str, str, str]]],
+        heads: int = 1,
+        negative_slop: float = 0.2,
+        dropout: float = 0.6
+    ) -> None:
+        """_summary_
+
+        Args:
+            out_channels (int): _description_
+            metadata (Tuple[List[str], List[Tuple[str, str, str]]]): _description_
+            heads (int, optional): _description_. Defaults to 1.
+            negative_slop (float, optional): _description_. Defaults to 0.2.
+            dropout (float, optional): _description_. Defaults to 0.6.
+        """
+        super().__init__(
+            aggr='add',
+            node_dim=0,
+            flow='target_to_source'
+        )
+
+        self.heads = heads
+        self.negative_slop = negative_slop
+        self.dropout = dropout
+
+        self.linear_src = nn.ParameterDict()
+        self.linear_dst = nn.ParameterDict()
+
+        dim = out_channels // self.heads
+
+        for edge_type in metadata[1]:
+            edge_type = '__'.join(edge_type)
+            self.linear_src[edge_type] = nn.Parameter(torch.empty(1, self.heads, dim))   
+            self.linear_dst[edge_type] = nn.Parameter(torch.empty(1, self.heads, dim))
+
+        self.out_dict = {}
+
+        self.reset_parameters()  
+
+    # pylint: disable=missing-docstring
+    def reset_parameters(self):
+        # reset all parameters logic here
+        pass
+
+    # pylint: disable=missing-docstring
+    # pylint: disable=unused-argument
+    def forward(
+        self,
+        x_dict: Dict[str, Tensor],
+        edge_type: Tuple[str, str, str],
+        edge_index: Union[Tensor, SparseTensor]
+    ):
+        """_summary_
+
+        Args:
+            x_dict (Dict[str, Tensor]): _description_
+            edge_type (Tuple[str, str, str]): _description_
+            edge_index (Union[Tensor, SparseTensor]): _description_
+
+        Returns:
+            _type_: _description_
+        """
+        src_type, _, dst_type = edge_type
+        edge_type = '__'.join(edge_type)
+
+        linear_src, linear_dst = self.linear_src[src_type], self.linear_dst[dst_type]
+
+        x_src = x_dict[src_type]
+        x_dst = x_dict[dst_type]
+
+        alpha_src = (x_src * linear_src).sum(dim=-1)
+        alpha_dst = (x_dst * linear_dst).sum(dim=-1)
+
+        out = self.propagate(
+            edge_index=edge_index,
+            x=(x_src, x_dst),
+            alpha=(alpha_src, alpha_dst)
+        )
+
+        return F.relu(out)
+
+    def message(
+        self, 
+        x_j: Tensor,
+        alpha_i: Tensor,
+        alpha_j: Tensor,
+        index: Tensor,
+        ptr: Optional[Tensor],
+        size_i: Optional[int]
+    ) -> Tensor:
+        """_summary_
+
+        Args:
+            x_j (Tensor): _description_
+
+        Returns:
+            Tensor: _description_
+        """
+        out = x_j
+        return out
+
+    # pylint: disable=missing-docstring
+    def __repr__(self):
+        pass
+
+class TypeAwareAttentionAggregator(nn.Module):
+    """_summary_
+
+    Args:
+        nn (_type_): _description_
+    """
+
+    def __init__(
+        self, 
+    ) -> None:
+        """_summary_
+        """
+        super().__init__()
+
+    # pylint: disable=missing-docstring
+    def reset_parameters(self):
+        pass
+
+    # pylint: disable=missing-docstring
+    # pylint: disable=unused-argument
+    def forward(self, embeddings: Tensor):
+        return
+
+    # pylint: disable=missing-docstring
+    # pylint: disable=unused-argument
+    def __aggregate(self):
+        return
+
+    def __repr__(self):
+        pass
 
 class TransformerAggregator(torch.nn.Module):
     """_summary_
@@ -17,28 +161,6 @@ class TransformerAggregator(torch.nn.Module):
     def forward(self):
         """_summary_
         """
-
-class TypeSpecificAttentionAggregator(nn.Module):
-    """_summary_
-
-    Args:
-        nn (_type_): _description_
-    """
-
-    # pylint: disable=missing-docstring
-    def forward(self):
-        return
-
-class TypeAwareAttentionAggregator(nn.Module):
-    """_summary_
-
-    Args:
-        nn (_type_): _description_
-    """
-
-    # pylint: disable=missing-docstring
-    def forward(self):
-        return
 
 class TAHANConv(nn.Module):
     """_summary_
@@ -53,25 +175,25 @@ class TAHANConv(nn.Module):
         **kwargs
     ) -> None:
         super().__init__(aggr='add', node_dim=0, **kwargs)
-        
+
         self.in_channels = in_channels
         self.out_channels = out_channels
-        
+
         self.metadata = metadata
-        
+
         self.heads = heads
         self.dropout = dropout
-        
+
         self.type_proj = nn.ModuleDict()
-        
+
         for node_type, in_channels in self.in_channels.items():
             self.type_proj[node_type] = nn.Linear(
                 in_features=in_channels,
                 out_features=self.out_channels
             )
-            
+
         self.lin_src, self.lin_dst = nn.ParameterDict(), nn.ParameterDict()
-        
+
         for edge_type in metadata[1]:
             edge_type = '__'.join(edge_type)
             self.lin_src[edge_type] = nn.Parameter(torch.empty(1, heads, self.out_channels // heads))
