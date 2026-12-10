@@ -1,0 +1,21 @@
+task: node_classification
+dataset: aminer_large
+model:
+  hidden_channels: 128
+  heads: 8
+  embedding_dim: 64
+neighborhood:
+  metapaths:
+    - author-paper-author
+    - author-paper-venue-paper-author
+  k_max: 300
+  target_rows: labeled
+  sample_intermediate: true
+  step_budget: null
+  block_size: 5000
+split: [0.6, 0.2, 0.2]
+optim:
+  batch_size: 4096
+  eval_batch_size: 8192
+clustering:
+  enabled: false

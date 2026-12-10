@@ -1,0 +1,21 @@
+model:
+  node_dim: 64
+  num_channels: 2
+  num_layers: 2
+  norm: true
+  adaptive_lr: true
+  gt_lr: 0.5
+  gt_lr_decay: 0.9
+  gt_lr_floor: 0.005
+  decoder: null
+train:
+  optimizer: adam
+  lr: 5.0e-3
+  weight_decay: 1.0e-3
+  epochs: 40
+  patience: null
+  select: macro_f1
+datasets:
+  imdb:
+    model:
+      num_layers: 3

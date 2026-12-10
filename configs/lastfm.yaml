@@ -1,0 +1,28 @@
+task: link_prediction
+dataset: lastfm
+model:
+  hidden_channels: 64
+  heads: 8
+  attn_dropout: 0.3
+  embedding_dim: 64
+  decoder: dot
+neighborhood:
+  metapaths:
+    user:
+      - user-artist-user
+      - user-artist-tag-artist-user
+      - user-user-artist-user
+      - user-user-artist-tag-artist-user
+      - user-artist-user-user
+    artist:
+      - artist-user-artist
+      - artist-tag-artist
+  k_max: 300
+optim:
+  weight_decay: 0.0
+  fusion_weight_decay: 0.0
+link_prediction:
+  val_ratio: 0.1
+  select_metric: roc_auc
+clustering:
+  enabled: false

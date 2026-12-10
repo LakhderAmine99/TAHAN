@@ -1,0 +1,40 @@
+model:
+  hidden: 64
+  heads: 8
+  layers: 2
+  dropout: 0.5
+  slope: 0.05
+  decoder: null
+train:
+  optimizer: adam
+  lr: 5.0e-4
+  weight_decay: 1.0e-4
+  epochs: 300
+  patience: 30
+  select: val_loss
+datasets:
+  imdb:
+    model:
+      layers: 4
+  pubmed:
+    model:
+      heads: 4
+      decoder: bilinear
+    train:
+      lr: 5.0e-3
+      weight_decay: 0.0
+      epochs: 100
+      patience: 3
+      batch_size: 1024
+      select: roc_auc
+  lastfm:
+    model:
+      heads: 4
+      decoder: bilinear
+    train:
+      lr: 5.0e-3
+      weight_decay: 0.0
+      epochs: 100
+      patience: 3
+      batch_size: 1024
+      select: roc_auc

@@ -1,0 +1,14 @@
+task: node_classification
+dataset: synthetic
+runs: 2
+model:
+  hidden_channels: 32
+  heads: 4
+neighborhood:
+  metapaths:
+    - author-paper-author
+    - author-paper-conference-paper-author
+  k_max: 10
+optim:
+  epochs: 5
+  patience: 5

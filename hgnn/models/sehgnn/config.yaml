@@ -1,0 +1,60 @@
+model:
+  embed_size: 512
+  hidden: 512
+  num_hops: 2
+  num_label_hops: 4
+  label_feats: true
+  n_fp_layers: 2
+  n_task_layers: 3
+  num_heads: 1
+  dropout: 0.5
+  input_drop: 0.5
+  att_drop: 0.0
+  act: none
+  residual: true
+  task_residual: false
+  labeled_rows_only: false
+  decoder: null
+train:
+  optimizer: adam
+  lr: 1.0e-3
+  weight_decay: 0.0
+  epochs: 200
+  patience: 50
+  batch_size: 10000
+  eval_batch_size: 20000
+  select: val_loss
+datasets:
+  acm:
+    model:
+      num_hops: 4
+      n_task_layers: 1
+      residual: false
+  imdb:
+    model:
+      num_hops: 4
+      n_task_layers: 4
+      residual: false
+      input_drop: 0.0
+      task_residual: true
+  aminer_large:
+    model:
+      embed_size: 64
+      hidden: 64
+      num_label_hops: 2
+      labeled_rows_only: true
+    train:
+      batch_size: 4096
+      eval_batch_size: 16384
+  pubmed:
+    model:
+      label_feats: false
+    train:
+      select: val_loss
+      patience: 50
+  lastfm:
+    model:
+      label_feats: false
+    train:
+      select: val_loss
+      patience: 50

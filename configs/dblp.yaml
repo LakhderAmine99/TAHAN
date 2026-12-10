@@ -1,0 +1,11 @@
+task: node_classification
+dataset: dblp
+model:
+  hidden_channels: 264
+  heads: 8
+neighborhood:
+  metapaths:
+    - author-paper-author
+    - author-paper-conference-paper-author
+  k_max: 100
+split: [0.2, 0.2, 0.6]

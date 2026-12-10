@@ -1,0 +1,20 @@
+task: link_prediction
+dataset: synthetic_lp
+runs: 2
+model:
+  hidden_channels: 16
+  heads: 4
+  attn_dropout: 0.3
+  embedding_dim: 16
+  decoder: dot
+neighborhood:
+  metapaths:
+    user: [user-artist-user, user-artist-tag-artist-user, user-user-artist-user]
+    artist: [artist-user-artist, artist-tag-artist]
+  k_max: 10
+optim:
+  weight_decay: 0.0
+  epochs: 5
+  patience: 5
+clustering:
+  enabled: false

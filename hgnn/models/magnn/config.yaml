@@ -1,0 +1,26 @@
+model:
+  hidden: 64
+  heads: 8
+  attn_vec_dim: 128
+  samples: 100
+  dropout: 0.5
+  decoder: null
+train:
+  optimizer: adam
+  lr: 5.0e-3
+  weight_decay: 1.0e-3
+  epochs: 100
+  patience: 5
+  batch_size: 8
+  eval_batch_size: 512
+  select: val_loss
+datasets:
+  imdb:
+    train:
+      patience: 10
+  pubmed:
+    model:
+      decoder: dot
+  lastfm:
+    model:
+      decoder: dot

@@ -1,0 +1,55 @@
+model:
+  hidden: 16
+  layers: 3
+  dropout: 0.0
+  num_bases: null
+  num_blocks: null
+  self_loop: false
+  regularization: 0.0
+  sigmoid_before_bce: true
+  decoder: null
+train:
+  optimizer: adam
+  lr: 1.0e-2
+  weight_decay: 0.0
+  epochs: 150
+  patience: null
+  select: micro_f1
+datasets:
+  imdb:
+    model:
+      hidden: 32
+    train:
+      weight_decay: 1.0e-6
+  pubmed:
+    model:
+      hidden: 60
+      layers: 2
+      dropout: 0.5
+      num_blocks: 10
+      self_loop: true
+      regularization: 0.01
+      decoder: distmult
+    train:
+      lr: 5.0e-4
+      weight_decay: 1.0e-4
+      epochs: 300
+      patience: 40
+      batch_size: 1024
+      select: val_loss
+  lastfm:
+    model:
+      hidden: 60
+      layers: 2
+      dropout: 0.5
+      num_blocks: 10
+      self_loop: true
+      regularization: 0.01
+      decoder: distmult
+    train:
+      lr: 5.0e-4
+      weight_decay: 1.0e-4
+      epochs: 300
+      patience: 40
+      batch_size: 1024
+      select: val_loss

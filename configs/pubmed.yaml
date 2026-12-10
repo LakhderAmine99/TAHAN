@@ -1,0 +1,23 @@
+task: link_prediction
+dataset: pubmed
+model:
+  hidden_channels: 64
+  heads: 8
+  attn_dropout: 0.3
+  decoder: distmult
+neighborhood:
+  metapaths:
+    disease:
+      - disease-disease
+      - disease-gene-disease
+      - disease-chemical-disease
+      - disease-species-disease
+  k_max: 300
+optim:
+  weight_decay: 0.0
+  fusion_weight_decay: 0.0
+link_prediction:
+  val_ratio: 0.1
+  select_metric: roc_auc
+clustering:
+  enabled: false

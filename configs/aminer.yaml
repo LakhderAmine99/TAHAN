@@ -1,0 +1,12 @@
+task: node_classification
+dataset: aminer
+model:
+  hidden_channels: 128
+  heads: 8
+  embedding_dim: 64
+neighborhood:
+  metapaths:
+    - paper-author-paper
+    - paper-reference-paper
+  k_max: 200
+split: [0.24, 0.06, 0.70]

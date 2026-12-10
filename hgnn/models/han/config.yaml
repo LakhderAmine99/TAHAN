@@ -1,0 +1,25 @@
+model:
+  hidden: 8
+  heads: 8
+  dropout: 0.6
+  embedding_dim: 64
+  sampled_k_max: null
+  decoder: null
+train:
+  optimizer: adam
+  lr: 5.0e-3
+  weight_decay: 1.0e-3
+  epochs: 200
+  patience: 100
+  select: val_loss
+datasets:
+  aminer_large:
+    model:
+      hidden: 16
+      heads: 4
+      embedding_dim: 32
+      sampled_k_max: 10
+    train:
+      epochs: 500
+      select: macro_f1
+      patience: null

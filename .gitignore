@@ -164,4 +164,6 @@ cython_debug/
 /data/
 /notebooks/
 /docs/
-/hgnn/
+
+# experiment outputs
+/runs/

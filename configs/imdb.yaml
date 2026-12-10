@@ -1,0 +1,11 @@
+task: node_classification
+dataset: imdb
+model:
+  hidden_channels: 512
+  heads: 8
+neighborhood:
+  metapaths:
+    - movie-actor-movie
+    - movie-director-movie
+  k_max: 150
+split: [0.2, 0.2, 0.6]

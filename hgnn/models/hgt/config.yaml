@@ -1,0 +1,42 @@
+model:
+  hidden: 64
+  heads: 8
+  layers: 2
+  dropout: 0.2
+  use_norm: false
+  decoder: null
+train:
+  optimizer: adamw
+  lr: 1.0e-3
+  max_lr: 1.0e-3
+  pct_start: 0.05
+  scheduler: onecycle
+  weight_decay: 1.0e-4
+  epochs: 300
+  patience: 30
+  select: val_loss
+datasets:
+  dblp:
+    model:
+      layers: 3
+      use_norm: true
+  imdb:
+    model:
+      layers: 5
+      use_norm: true
+  pubmed:
+    model:
+      use_norm: true
+      decoder: bilinear
+    train:
+      max_lr: 1.0e-2
+      weight_decay: 1.0e-2
+      batch_size: 1024
+  lastfm:
+    model:
+      use_norm: true
+      decoder: bilinear
+    train:
+      max_lr: 1.0e-2
+      weight_decay: 1.0e-2
+      batch_size: 1024

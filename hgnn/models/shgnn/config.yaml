@@ -1,0 +1,29 @@
+model:
+  hidden: 128
+  layers: 1
+  dropout: 0.5
+  negative_slope: 0.7
+  propagate_target_features: true
+  decoder: null
+train:
+  optimizer: adam
+  lr: 5.0e-3
+  weight_decay: 1.0e-3
+  epochs: 100
+  patience: 20
+  select: val_loss
+datasets:
+  acm:
+    model:
+      layers: 2
+      negative_slope: 0.9
+    train:
+      patience: 10
+  imdb:
+    model:
+      hidden: 512
+      layers: 2
+      negative_slope: 0.9
+      propagate_target_features: false
+    train:
+      patience: 10

@@ -1,3 +1,3 @@
 from torch_geometric.nn import HANConv
 
-class HAN(): ...
+__all__ = ['HANConv']
