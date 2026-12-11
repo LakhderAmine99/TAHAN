@@ -147,7 +147,6 @@ def _train_ssl(model: BaselineModel, train_cfg: dict, log, timer: EpochTimer,
     return sel.check.best_epoch
 
 
-# pylint: disable=too-many-locals,too-many-statements,too-many-branches
 def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
                             device: torch.device, dry_run: bool = False,
                             log: Callable[[str], None] = print) -> Dict:
@@ -177,7 +176,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
 
     if dry_run:
         model.train()
-        ids = split_np['train'][:min(512, len(split_np['train']))]
+        ids = split_np['train'][:512]
         idx = torch.as_tensor(ids, device=device)
         loss = model.ssl_loss() if model.self_supervised else model.classification_loss(idx, y_dev[idx])
         loss.backward()
@@ -205,7 +204,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
         scheduler = _scheduler(optimizer, train_cfg, train_cfg['epochs'] * steps_per_epoch)
         sel = _Selector(train_cfg.get('select', 'val_loss'), train_cfg.get('patience'))
         gen = torch.Generator().manual_seed(seed)
-        val_t = torch.as_tensor(split_np['val'])
+        val_labels = labels[split['val']]
         for epoch in range(1, train_cfg['epochs'] + 1):
             model.train()
             model.on_epoch_start(epoch, optimizer)
@@ -224,8 +223,8 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
                 total += loss.item() * len(ids)
             timer.stop()
             logits = _infer(model, split_np['val'], eval_bs, device, 'logits')
-            val = classification_scores(labels[val_t], logits.argmax(-1))
-            val['loss'] = float(F.nll_loss(F.log_softmax(logits, -1), labels[val_t]))
+            val = classification_scores(val_labels, logits.argmax(-1))
+            val['loss'] = F.cross_entropy(logits, val_labels).item()
             if epoch == 1 or epoch % 20 == 0:
                 log(f'  epoch {epoch:4d} loss {total / len(split_np["train"]):.4f} '
                     f'val loss {val["loss"]:.4f} macro {val["macro_f1"]:.2f} '
@@ -236,7 +235,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
         model.load_state_dict(sel.check.state)
         best_epoch = sel.check.best_epoch
         logits = _infer(model, split_np['val'], eval_bs, device, 'logits')
-        val = classification_scores(labels[split['val']], logits.argmax(-1))
+        val = classification_scores(val_labels, logits.argmax(-1))
         logits = _infer(model, split_np['test'], eval_bs, device, 'logits')
         test = classification_scores(labels[split['test']], logits.argmax(-1))
 
@@ -256,7 +255,6 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
     return result
 
 
-# pylint: disable=too-many-locals,too-many-statements
 def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
                         device: torch.device, dry_run: bool = False,
                         log: Callable[[str], None] = print) -> Dict:
@@ -370,8 +368,7 @@ def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
             model.on_epoch_start(epoch, optimizer)
             timer.start()
             neg_all = ld.train_negatives().to(device)
-            for ids in _batches(np.arange(ld.train_pos.size(1)), train_cfg.get('batch_size'),
-                                gen):
+            for ids in _batches(np.arange(ld.train_pos.size(1)), bs, gen):
                 idx = torch.as_tensor(ids, device=device)
                 optimizer.zero_grad(set_to_none=True)
                 loss = supervised_loss(idx, neg_all[idx])

@@ -133,9 +133,6 @@ class TypeInput(nn.Module):
             else:
                 self.proj[t] = OneHotLinear(ctx.num_nodes[t], out_channels, gain, bias, init)
 
-    def has_features(self, node_type: str) -> bool:
-        return hasattr(self, f'x_{node_type}')
-
     def raw(self, node_type: str) -> Optional[Tensor]:
         return getattr(self, f'x_{node_type}', None)
 
@@ -170,12 +167,6 @@ class CollapsedGraph:
     def slice(self, h: Tensor, node_type: str) -> Tensor:
         start = self.offsets[node_type]
         return h[start:start + self.sizes[node_type]]
-
-    def global_index(self, node_type: str, index: Optional[Tensor] = None) -> Tensor:
-        start = self.offsets[node_type]
-        if index is None:
-            return torch.arange(start, start + self.sizes[node_type])
-        return index + start
 
     def split(self, h: Tensor) -> Dict[str, Tensor]:
         return {t: self.slice(h, t) for t in self.order}

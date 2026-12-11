@@ -29,7 +29,7 @@ class HeCo(BaselineModel):
         self.contrast = CrossViewLoss(d, p['temperature'], p['schema_weight'], p['chunk_size'])
         self.rng = np.random.default_rng(ctx.seed)
         neighbors = sorted({t for s, _, t in ctx.edge_types if s == self.target_type})
-        self.samples = dict(p['schema_samples']) or {t: p['neighbors'] for t in neighbors}
+        self.samples = dict(p['schema_samples']) or dict.fromkeys(neighbors, p['neighbors'])
         self.neighbors = {}
         self.attention = nn.ParameterDict()
         for t, count in self.samples.items():

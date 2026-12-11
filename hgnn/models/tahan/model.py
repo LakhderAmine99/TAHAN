@@ -54,14 +54,6 @@ class InputEncoder(nn.Module):
         return self.embeddings[node_type](ids)
 
 
-def _to(batch: dict, device) -> dict:
-    return {
-        'target_ids': batch['target_ids'].to(device),
-        'edges': {t: (ei.to(device), ids.to(device))
-                  for t, (ei, ids) in batch['edges'].items()},
-    }
-
-
 class TAHANEncoder(nn.Module):
     def __init__(self, inputs: InputEncoder, target_type: str,
                  neighbor_types: List[str], hidden_channels: int, **conv_kwargs):
@@ -78,12 +70,12 @@ class TAHANEncoder(nn.Module):
 
     def forward(self, batch: dict, return_attention: bool = False):
         device = next(self.conv.parameters()).device
-        batch = _to(batch, device)
-        x_target = self.inputs(self.target_type, batch['target_ids'])
+        x_target = self.inputs(self.target_type, batch['target_ids'].to(device))
         x_nbr, edges = {}, {}
         for t in self.conv.neighbor_types:
             if t in batch['edges']:
                 ei, ids = batch['edges'][t]
+                ei, ids = ei.to(device), ids.to(device)
             else:
                 ei = torch.zeros(2, 0, dtype=torch.long, device=device)
                 ids = torch.zeros(0, dtype=torch.long, device=device)
@@ -104,7 +96,6 @@ def build_mlp(in_channels: int, out_channels: int, hidden: int = 128,
 
 
 class TAHAN(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         num_nodes: Dict[str, int],
@@ -172,7 +163,6 @@ DECODERS = {'dot': DotDecoder, 'distmult': DistMultDecoder}
 
 
 class TAHANLinkPredictor(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         num_nodes: Dict[str, int],

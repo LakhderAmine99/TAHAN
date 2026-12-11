@@ -129,6 +129,18 @@ python main.py --config configs/dblp.yaml --model hgt --set baseline.model.hidde
 Any config value can be overridden with `--set key=value`, for example
 `--set neighborhood.k_max=50 runs=3 device=cuda`.
 
+TAHAN uses `optim.lr` for Adam in both node classification and link prediction.
+The manuscript reports `0.005`. Set a different rate for one run with
+`--set optim.lr=0.001`, or compare several candidates on the same seeds and splits.
+
+```bash
+python scripts/sweep.py --config configs/dblp.yaml --param optim.lr --values 0.001 0.005 0.01
+```
+
+Choose the rate using the mean validation score across seeds. The sweep CSV
+includes `val_macro_f1_mean` for node classification and `val_roc_auc_mean`
+for link prediction, the default selection metrics for TAHAN.
+
 ## Baseline implementations and comparison protocol
 
 All baselines use the training and evaluation code in this repository. GAT,

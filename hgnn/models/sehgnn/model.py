@@ -185,7 +185,6 @@ class _ResidualTaskMLP(nn.Module):
 
 
 class SeHGNNEncoder(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(self, ctx: BaselineContext, root: str, rows: np.ndarray, adj,
                  label_onehot: Optional[np.ndarray]) -> None:
         super().__init__()
@@ -244,7 +243,6 @@ class SeHGNN(BaselineModel):
         p = ctx.params
         adj = type_adjacency(ctx)
         self.encoders = nn.ModuleDict()
-        self.row_of: Dict[str, Optional[Tensor]] = {}
         for root in ctx.roots:
             n = ctx.num_nodes[root]
             rows = np.arange(n)

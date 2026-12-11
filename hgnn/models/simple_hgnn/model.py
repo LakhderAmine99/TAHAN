@@ -12,7 +12,6 @@ TASKS = ('node_classification', 'link_prediction')
 
 
 class SimpleHGNConv(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(self, edge_feats: int, num_etypes: int, in_feats: int, out_feats: int,
                  heads: int, feat_drop: float = 0.0, attn_drop: float = 0.0,
                  negative_slope: float = 0.2, residual: bool = False,

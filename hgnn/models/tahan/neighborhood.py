@@ -67,7 +67,7 @@ class TypedNeighborhood:
 
     @property
     def neighbor_types(self) -> List[str]:
-        return list(self.adj.keys())
+        return list(self.adj)
 
     @property
     def num_targets(self) -> int:
@@ -80,10 +80,7 @@ class TypedNeighborhood:
         return int(sum(a.nnz for a in self.adj.values()))
 
     def used_nodes(self) -> Dict[str, np.ndarray]:
-        used: Dict[str, List[np.ndarray]] = {}
-        for t, a in self.adj.items():
-            used.setdefault(t, []).append(np.unique(a.indices))
-        return {t: np.unique(np.concatenate(v)) for t, v in used.items()}
+        return {node_type: np.unique(adj.indices) for node_type, adj in self.adj.items()}
 
     def edge_index(self, neighbor_type: str) -> torch.Tensor:
         coo = self.adj[neighbor_type].tocoo()
@@ -113,7 +110,6 @@ class TypedNeighborhood:
 
 
 class MetaPathTransform(BaseTransform):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         metapaths: Sequence[MetaPath],
@@ -148,18 +144,10 @@ class MetaPathTransform(BaseTransform):
         self.merged: Dict[TypePair, sp.csr_matrix] = {}
         self.stats: dict = {}
 
-        heads = {self._head(mp) for mp in self.metapaths}
+        heads = {steps[0][0] for steps in self.metapaths}
         if self.target_index is not None and len(heads) > 1:
             raise ValueError('target_index requires all metapaths to start at '
                              f'the same node type, got {sorted(heads)}')
-
-    @staticmethod
-    def _head(steps) -> str:
-        return steps[0][0]
-
-    @staticmethod
-    def _tail(step) -> str:
-        return step[-1]
 
     def _log(self, msg: str) -> None:
         if self.verbose:
@@ -176,14 +164,12 @@ class MetaPathTransform(BaseTransform):
                 relations[step] = relation_matrix(data, step)
             return relations[step]
 
-        merged: Dict[TypePair, sp.csr_matrix] = OrderedDict()
-        rows_of: Dict[str, Optional[np.ndarray]] = {}
+        merged: Dict[TypePair, sp.csr_matrix] = {}
+        rows = self.target_index
         prefix_stats = []
 
         for name, steps in zip(self.metapath_names, self.metapaths):
-            head = self._head(steps)
-            rows = self.target_index
-            rows_of[head] = rows
+            head = steps[0][0]
             first = rel(steps[0])
             acc = first if rows is None else first[rows]
             acc = _binarize(acc)
@@ -195,7 +181,7 @@ class MetaPathTransform(BaseTransform):
                                            step_budget, rng)
                 if k == 0 and not self.with_direct_neighbors:
                     continue
-                pair = (head, self._tail(step))
+                pair = (head, step[-1])
                 merged[pair] = merged[pair] + acc if pair in merged else acc.copy()
                 prefix_stats.append({'metapath': name, 'length': k + 1,
                                      'pair': pair, 'nnz': int(acc.nnz)})
@@ -209,11 +195,9 @@ class MetaPathTransform(BaseTransform):
             w.sum_duplicates()
             merged_nnz[f'{head}->{tail}'] = int(w.nnz)
             if self.keep_merged:
-                rows = rows_of[head]
                 self.merged[(head, tail)] = (w if rows is None else
                                              _expand_rows(w, rows, data[head].num_nodes))
             a = bernoulli_sample(w, self.max_sampled_neighbors, rng)
-            rows = rows_of[head]
             if rows is not None:
                 a = _expand_rows(a, rows, data[head].num_nodes)
             sampled_nnz[f'{head}->{tail}'] = int(a.nnz)

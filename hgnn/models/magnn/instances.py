@@ -39,7 +39,7 @@ def base_relations(graph: HeteroData) -> List[tuple]:
 
 def rotate_etype(graph: HeteroData, src: str, dst: str) -> Optional[int]:
     base = base_relations(graph)
-    for k, (s, r, d) in enumerate(base):
+    for k, (s, _, d) in enumerate(base):
         if s == src and d == dst:
             return 2 * k
     for s, r, d in graph.edge_types:
@@ -79,7 +79,6 @@ def _sample(paths: np.ndarray, owner: np.ndarray, n_owner: int, samples: Optiona
     return paths[rows], owner[rows]
 
 
-# pylint: disable=too-many-locals
 def enumerate_instances(graph: HeteroData, metapath, offsets: Dict[str, int],
                         samples: Optional[int], seed: int, chunk: int = 128,
                         name: Optional[str] = None) -> MetapathInstances:

@@ -50,18 +50,22 @@ def main(argv=None) -> int:
         print(f'=== {param}={value}', flush=True)
         runner = TrainRunner(cfg, dry_run=args.dry_run)
         results = runner.train()
+        if args.dry_run:
+            continue
         row = {'param': param, 'value': value, 'runs': len(results)}
         pairs = [r['neighborhood'].get('total_sampled_pairs') for r in results
                  if isinstance(r.get('neighborhood'), dict)]
         row['retained_pairs'] = float(np.mean(pairs)) if pairs and None not in pairs else ''
         times = [r['epoch_seconds'] for r in results if r.get('epoch_seconds')]
         row['epoch_seconds'] = float(np.mean(times)) if times else ''
-        if not args.dry_run:
-            for metric, s in runner.test().items():
-                row[f'{metric}_mean'], row[f'{metric}_std'] = s['mean'], s['std']
+        for metric, s in runner.test().items():
+            row[f'{metric}_mean'], row[f'{metric}_std'] = s['mean'], s['std']
+            validation_scores = [r['val'][metric] for r in results if metric in r['val']]
+            if validation_scores:
+                row[f'val_{metric}_mean'] = float(np.mean(validation_scores))
         rows.append(row)
 
-    if rows and not args.dry_run:
+    if rows:
         out = args.output or os.path.join(
             'runs', 'sweeps', f'{cfg["dataset"]}_{param.split(".")[-1]}.csv')
         os.makedirs(os.path.dirname(out), exist_ok=True)

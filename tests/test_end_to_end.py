@@ -1,3 +1,4 @@
+import csv
 import json
 
 import pytest
@@ -18,6 +19,23 @@ def test_short_run_writes_results(config, tmp_path):
                        '--output', str(out)]) == 0
     res = json.loads(out.read_text())
     assert len(res['runs']) == 2 and res['summary']
+
+
+@pytest.mark.parametrize('config,metric', [
+    ('configs/synthetic.yaml', 'macro_f1'),
+    ('configs/synthetic_lp.yaml', 'roc_auc'),
+])
+def test_learning_rate_sweep(config, metric, tmp_path):
+    out = tmp_path / 'rates.csv'
+    assert sweep.main(['--config', config, '--param', 'optim.lr',
+                       '--values', '1e-3', '0.005', '0.01',
+                       '--set', 'runs=2', 'optim.epochs=2', 'device=cpu',
+                       '--output', str(out)]) == 0
+    with out.open(newline='', encoding='utf-8') as fh:
+        rows = list(csv.DictReader(fh))
+    assert [float(row['value']) for row in rows] == [0.001, 0.005, 0.01]
+    assert all(int(row['runs']) == 2 for row in rows)
+    assert all(0 <= float(row[f'val_{metric}_mean']) <= 100 for row in rows)
 
 
 @pytest.mark.parametrize('variant', [1, 2, 3])

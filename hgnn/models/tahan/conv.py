@@ -16,7 +16,6 @@ _ACTIVATIONS = {
 
 # pylint: disable=abstract-method,arguments-differ
 class TypeSpecificAttentionAggregator(MessagePassing):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         out_channels: int,
@@ -84,7 +83,6 @@ class TypeSpecificAttentionAggregator(MessagePassing):
 
 
 class TypeAwareAttentionAggregator(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         in_channels: int,
@@ -135,9 +133,7 @@ class TypeAwareAttentionAggregator(nn.Module):
                 f'mean_only={self.mean_only})')
 
 
-# pylint: disable=too-many-instance-attributes
 class TAHANConv(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(
         self,
         in_channels: Dict[str, int],

@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Sequence, Tuple
 
-import numpy as np
 import torch
 from torch import Tensor
 from torch_geometric.data import HeteroData
@@ -96,12 +95,7 @@ def add_reverse_edges(data: HeteroData) -> HeteroData:
     return data
 
 
-def label_vector(num_nodes: int, index: Tensor, y: Tensor,
-                 fill: Optional[int] = -1) -> Tensor:
+def label_vector(num_nodes: int, index: Tensor, y: Tensor, fill: int = -1) -> Tensor:
     labels = torch.full((num_nodes,), fill, dtype=torch.long)
     labels[index] = y.long()
     return labels
-
-
-def to_numpy(x) -> np.ndarray:
-    return x.cpu().numpy() if isinstance(x, Tensor) else np.asarray(x)

@@ -136,6 +136,9 @@ def load_config(path: Optional[str] = None, overrides: Iterable[str] = ()) -> di
     for key, value in pairs:
         if key != 'model.name':
             _set_dotted(cfg, key, value)
+    # PyYAML can read learning rates such as 1e-3 as strings.
+    if isinstance(cfg['optim']['lr'], str):
+        cfg['optim']['lr'] = float(cfg['optim']['lr'])
     return apply_variant(cfg)
 
 

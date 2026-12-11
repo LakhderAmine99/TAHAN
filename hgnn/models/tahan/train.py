@@ -9,7 +9,7 @@ from torch_geometric.data import HeteroData
 from hgnn.datasets.base import (LinkPredictionDataset, NodeClassificationDataset,
                                 random_split)
 from hgnn.models.tahan.model import TAHAN, TAHANLinkPredictor
-from hgnn.models.tahan.neighborhood import MetaPathTransform, TypedNeighborhood
+from hgnn.models.tahan.neighborhood import MetaPathTransform
 from hgnn.training.common import BestCheckpoint, EpochTimer, count_parameters
 from hgnn.training.link_prediction import prepare_link_data, score_pairs
 from hgnn.training.metrics import classification_scores, clustering_scores
@@ -32,7 +32,7 @@ def build_neighborhood(cfg: dict, graph: HeteroData, metapaths: Sequence,
         seed=seed if nb_cfg['resample_per_run'] else cfg['seed'],
         verbose=verbose,
     )
-    neighborhoods: Dict[str, TypedNeighborhood] = transform.neighborhoods(graph)
+    neighborhoods = transform.neighborhoods(graph)
     if root not in neighborhoods:
         raise ValueError(f'no metapath starts at the target type {root!r}: '
                          f'{transform.metapath_names}')
@@ -44,15 +44,16 @@ def build_neighborhood(cfg: dict, graph: HeteroData, metapaths: Sequence,
 
 
 def model_kwargs(cfg: dict) -> dict:
-    m = cfg['model']
-    return dict(
-        hidden_channels=m['hidden_channels'], heads=m['heads'],
-        negative_slope=m['negative_slope'], attn_dropout=m['attn_dropout'],
-        fusion_channels=m['fusion_channels'], fusion_readout=m['fusion_readout'],
-        uniform_type_specific=m['uniform_type_specific'],
-        mean_type_aware=m['mean_type_aware'], normalize=m['normalize'],
-        activation=m['activation'], embedding_dim=m['embedding_dim'],
-    )
+    return {key: cfg['model'][key] for key in (
+        'hidden_channels', 'heads', 'negative_slope', 'attn_dropout',
+        'fusion_channels', 'fusion_readout', 'uniform_type_specific',
+        'mean_type_aware', 'normalize', 'activation', 'embedding_dim',
+    )}
+
+
+def _optimizer(model, optim: dict) -> torch.optim.Adam:
+    groups = model.parameter_groups(optim['weight_decay'], optim['fusion_weight_decay'])
+    return torch.optim.Adam(groups, lr=optim['lr'])
 
 
 class _TAHANRunner:
@@ -63,7 +64,7 @@ class _TAHANRunner:
         t0 = time.perf_counter()
         self.nb, self.nb_stats = build_neighborhood(
             cfg, ds.graph, nb_cfg['metapaths'], ds.target_type, seed,
-            target_index=target_index, verbose=False)
+            target_index=target_index)
         self.preprocess_seconds = time.perf_counter() - t0
         log(f'  neighborhoods ({self.preprocess_seconds:.2f}s): '
             + ', '.join(f'{ds.target_type}->{t}: {n:,}' for t, n in self.nb.num_pairs().items()))
@@ -109,10 +110,6 @@ class _TAHANRunner:
         return F.cross_entropy(self.model(batch), y)
 
 
-RUNNERS = {'tahan': _TAHANRunner}
-
-
-# pylint: disable=too-many-locals,too-many-statements
 def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
                             device: torch.device, dry_run: bool = False,
                             log: Callable[[str], None] = print) -> Dict:
@@ -120,17 +117,15 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
     labels = ds.labels
     split = random_split(ds.labeled_index, cfg['split'], seed)
     split_np = {k: v.numpy() for k, v in split.items()}
-    log(f'  split: ' + ', '.join(f'{k} {len(v):,}' for k, v in split_np.items()))
+    log('  split: ' + ', '.join(f'{k} {len(v):,}' for k, v in split_np.items()))
 
     name = cfg['model']['name']
-    if name not in RUNNERS:
-        raise ValueError(f'unknown model {name!r}; use {sorted(RUNNERS)}')
-    runner = RUNNERS[name](cfg, ds, seed, device, log)
+    if name != 'tahan':
+        raise ValueError(f"unknown model {name!r}; use ['tahan']")
+    runner = _TAHANRunner(cfg, ds, seed, device, log)
     model = runner.model
     opt_cfg = cfg['optim']
-    optimizer = torch.optim.Adam(
-        model.parameter_groups(opt_cfg['weight_decay'], opt_cfg['fusion_weight_decay']),
-        lr=opt_cfg['lr'])
+    optimizer = _optimizer(model, opt_cfg)
     result = {
         'seed': seed,
         'num_parameters': count_parameters(model),
@@ -143,16 +138,16 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
 
     if dry_run:
         model.train()
-        ids = split_np['train'][:min(512, len(split_np['train']))]
+        ids = split_np['train'][:512]
         batch = runner.nb.batch(ids)
         loss = runner.loss(batch, y_dev[torch.as_tensor(ids, device=device)])
         loss.backward()
         optimizer.zero_grad(set_to_none=True)
-        logits, emb = runner.infer(split_np['val'][:min(512, len(split_np['val']))])
-        result.update({'dry_run': True, 'loss': float(loss),
+        logits, emb = runner.infer(split_np['val'][:512])
+        result.update({'dry_run': True, 'loss': loss.item(),
                        'logits_shape': list(logits.shape),
                        'embedding_shape': list(emb.shape)})
-        log(f'  dry run OK: loss {float(loss):.4f}, '
+        log(f'  dry run OK: loss {result["loss"]:.4f}, '
             f'{result["num_parameters"]:,} parameters, embeddings {list(emb.shape)}')
         return result
 
@@ -165,11 +160,10 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
         total = 0.0
         for ids, batch in runner.train_batches(split_np['train'], gen):
             optimizer.zero_grad(set_to_none=True)
-            loss = runner.loss(batch if batch is not None else ids,
-                               y_dev[torch.as_tensor(ids, device=device)])
+            loss = runner.loss(batch, y_dev[torch.as_tensor(ids, device=device)])
             loss.backward()
             optimizer.step()
-            total += float(loss) * len(ids)
+            total += loss.item() * len(ids)
         timer.stop()
         if epoch % opt_cfg['eval_every'] and epoch != opt_cfg['epochs']:
             continue
@@ -203,14 +197,12 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
     return result
 
 
-# pylint: disable=too-many-locals,too-many-statements
 def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
                         device: torch.device, dry_run: bool = False,
                         log: Callable[[str], None] = print) -> Dict:
     set_seed(seed)
     lp_cfg, opt_cfg = cfg['link_prediction'], cfg['optim']
     src_t, dst_t = ds.target
-    sym = ds.symmetric
     ld = prepare_link_data(cfg, ds, seed, log)
     graph, train_pos, metapaths, roots = ld.graph, ld.train_pos, ld.metapaths, ld.roots
     val_pairs, test_pairs = ld.val_pairs, ld.test_pairs
@@ -229,14 +221,12 @@ def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
         num_nodes=ds.num_nodes, features=ds.features,
         neighbor_types={r: nbs[r].neighbor_types for r in roots},
         decoder=cfg['model']['decoder'], **model_kwargs(cfg)).to(device)
-    optimizer = torch.optim.Adam(
-        model.parameter_groups(opt_cfg['weight_decay'], opt_cfg['fusion_weight_decay']),
-        lr=opt_cfg['lr'])
-    batches = {r: nbs[r].batch(np.arange(ds.num_nodes[r]), cache_key='all') for r in roots}
+    optimizer = _optimizer(model, opt_cfg)
+    batches = {root: nb.batch(np.arange(nb.num_targets)) for root, nb in nbs.items()}
 
     def embed():
         z = {r: model.embed(r, batches[r]) for r in roots}
-        return z[src_t], z[dst_t if not sym else src_t]
+        return z[src_t], z[dst_t]
 
     @torch.no_grad()
     def evaluate(p):
@@ -265,8 +255,8 @@ def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
         loss.backward()
         optimizer.zero_grad(set_to_none=True)
         val = evaluate(val_pairs)
-        result.update({'dry_run': True, 'loss': float(loss), 'val_untrained': val})
-        log(f'  dry run OK: loss {float(loss):.4f}, {result["num_parameters"]:,} '
+        result.update({'dry_run': True, 'loss': loss.item(), 'val_untrained': val})
+        log(f'  dry run OK: loss {result["loss"]:.4f}, {result["num_parameters"]:,} '
             f'parameters, untrained val ROC-AUC {val["roc_auc"]:.2f}')
         return result
 
@@ -285,7 +275,7 @@ def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
             continue
         val = evaluate(val_pairs)
         if epoch == 1 or epoch % 20 == 0:
-            log(f'  epoch {epoch:4d} loss {float(loss):.4f} val ROC-AUC '
+            log(f'  epoch {epoch:4d} loss {loss.item():.4f} val ROC-AUC '
                 f'{val["roc_auc"]:.2f} MRR {val["mrr"]:.2f}')
         if best.update(val[select], epoch, model):
             log(f'  early stop at epoch {epoch} (best {best.best_epoch})')

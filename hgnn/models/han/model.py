@@ -39,7 +39,6 @@ def metapath_adjacency(data: HeteroData, metapaths: Sequence,
 
 
 class HAN(nn.Module):
-    # pylint: disable=too-many-arguments
     def __init__(self, in_channels: int, num_nodes: int, target_type: str,
                  metapath_names: List[str], num_classes: int,
                  hidden_channels: int = 128, heads: int = 8,
