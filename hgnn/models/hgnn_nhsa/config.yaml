@@ -1,0 +1,6 @@
+# Reconstruction from the published architectural description (Sun et al.,
+# doi:10.1016/j.neucom.2025.129618). These are project settings, not values
+# verified against an original configuration. Adam, lr, L2, max epochs and
+# patience are inherited from the shared defaults in models/registry.py.
+model: {hidden: 64, heads: 4, dropout: 0.5, reconstruction_weight: 1.0}
+train: {select: macro_f1}

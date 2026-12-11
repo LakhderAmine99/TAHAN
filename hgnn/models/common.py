@@ -65,7 +65,13 @@ class BaselineModel(nn.Module):
     def node_embeddings(self) -> Dict[str, Tensor]:
         raise NotImplementedError
 
-    def ssl_loss(self) -> Tensor:
+    def classification_loss(self, index: Tensor, labels: Tensor) -> Tensor:
+        return nn.functional.cross_entropy(self.logits(index), labels)
+
+    def ssl_batches(self):
+        yield None
+
+    def ssl_loss(self, batch=None) -> Tensor:
         raise NotImplementedError
 
     def link_loss(self, src: Tensor, dst: Tensor, neg: Tensor, score) -> Optional[Tensor]:

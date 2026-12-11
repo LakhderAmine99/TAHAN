@@ -85,20 +85,25 @@ def linear_probe(emb: Tensor, labels: Tensor, split: Dict[str, np.ndarray],
     opt = torch.optim.Adam(clf.parameters(), lr=probe_cfg['lr'],
                            weight_decay=probe_cfg['weight_decay'])
     tr = torch.as_tensor(split['train'], device=device)
-    best, best_val, best_test = -1.0, None, None
-    for _ in range(probe_cfg['epochs']):
+    va = torch.as_tensor(split['val'], device=device)
+    best, best_val = BestCheckpoint(None), None
+    for epoch in range(1, probe_cfg['epochs'] + 1):
         clf.train()
         opt.zero_grad()
         F.cross_entropy(clf(emb[tr]), y[tr]).backward()
         opt.step()
         clf.eval()
         with torch.no_grad():
-            pred = clf(emb).argmax(-1).cpu()
-        val = classification_scores(labels[split['val']], pred[split['val']])
-        if val['macro_f1'] > best:
-            best, best_val = val['macro_f1'], val
-            best_test = classification_scores(labels[split['test']], pred[split['test']])
-    return {'val': best_val, 'test': best_test}
+            pred = clf(emb[va]).argmax(-1).cpu()
+        val = classification_scores(labels[split['val']], pred)
+        best.update(val['macro_f1'], epoch, clf)
+        if best.best_epoch == epoch:
+            best_val = val
+    clf.load_state_dict(best.state)
+    with torch.no_grad():
+        test = torch.as_tensor(split['test'], device=device)
+        pred = clf(emb[test]).argmax(-1).cpu()
+    return {'val': best_val, 'test': classification_scores(labels[split['test']], pred)}
 
 
 def _context(cfg, ds, task, graph, roots, metapaths, seed, device, labels=None,
@@ -119,16 +124,22 @@ def _train_ssl(model: BaselineModel, train_cfg: dict, log, timer: EpochTimer,
         model.train()
         model.on_epoch_start(epoch, optimizer)
         timer.start()
-        optimizer.zero_grad(set_to_none=True)
-        loss = model.ssl_loss()
-        loss.backward()
-        optimizer.step()
+        total, count = 0.0, 0
+        for batch in model.ssl_batches():
+            optimizer.zero_grad(set_to_none=True)
+            loss = model.ssl_loss(batch)
+            loss.backward()
+            optimizer.step()
+            total += loss.item()
+            count += 1
+        if not count:
+            raise ValueError('self-supervised training found no context pairs in the training graph')
         timer.stop()
-        scores = {'loss': loss.item()}
-        if val_fn is not None and metric not in ('loss', 'val_loss'):
+        scores = {'loss': total / count}
+        if val_fn is not None and metric != 'loss':
             scores.update(val_fn())
         if epoch == 1 or epoch % 20 == 0:
-            log(f'  epoch {epoch:4d} ssl loss {loss.item():.4f}')
+            log(f'  epoch {epoch:4d} ssl loss {total / count:.4f}')
         if sel.update(scores, epoch, model):
             log(f'  early stop at epoch {epoch} (best {sel.check.best_epoch})')
             break
@@ -142,7 +153,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
                             log: Callable[[str], None] = print) -> Dict:
     set_seed(seed)
     name = cfg['model']['name']
-    module = load_baseline(name)
+    module = load_baseline(name, 'node_classification')
     train_cfg = cfg['baseline']['train']
     labels = ds.labels
     split = random_split(ds.labeled_index, cfg['split'], seed)
@@ -168,8 +179,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
         model.train()
         ids = split_np['train'][:min(512, len(split_np['train']))]
         idx = torch.as_tensor(ids, device=device)
-        loss = model.ssl_loss() if model.self_supervised else F.cross_entropy(
-            model.logits(idx), y_dev[idx])
+        loss = model.ssl_loss() if model.self_supervised else model.classification_loss(idx, y_dev[idx])
         loss.backward()
         model.zero_grad(set_to_none=True)
         emb = _infer(model, split_np['val'][:512], eval_bs, device, 'embed')
@@ -204,7 +214,7 @@ def run_node_classification(cfg: dict, ds: NodeClassificationDataset, seed: int,
             for ids in _batches(split_np['train'], batch_size, gen):
                 idx = torch.as_tensor(ids, device=device)
                 optimizer.zero_grad(set_to_none=True)
-                loss = F.nll_loss(F.log_softmax(model.logits(idx), -1), y_dev[idx])
+                loss = model.classification_loss(idx, y_dev[idx])
                 loss.backward()
                 if train_cfg.get('clip'):
                     nn.utils.clip_grad_norm_(model.parameters(), train_cfg['clip'])
@@ -252,14 +262,15 @@ def run_link_prediction(cfg: dict, ds: LinkPredictionDataset, seed: int,
                         log: Callable[[str], None] = print) -> Dict:
     set_seed(seed)
     name = cfg['model']['name']
-    module = load_baseline(name)
+    module = load_baseline(name, 'link_prediction')
     train_cfg = cfg['baseline']['train']
     ld = prepare_link_data(cfg, ds, seed, log)
     src_t, dst_t = ds.target
     t0 = time.perf_counter()
     ctx = _context(cfg, ds, 'link_prediction', ld.graph, ld.roots, ld.metapaths,
                    seed, device)
-    ctx.params = dict(ctx.params, link_target=(src_t, dst_t))
+    ctx.params = dict(ctx.params, link_target=(src_t, dst_t),
+                      target_edge_type=ds.target_edge_types[0])
     model = module.build(ctx).to(device)
     preprocess = time.perf_counter() - t0
 

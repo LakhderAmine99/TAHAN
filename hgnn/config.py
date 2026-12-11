@@ -13,7 +13,7 @@ DEFAULTS: Dict[str, Any] = {
     'output_dir': 'runs',
     'model': {
         'name': 'tahan',
-        'hidden_channels': 264,
+        'hidden_channels': 256,
         'heads': 8,
         'negative_slope': 0.2,
         'attn_dropout': 0.6,

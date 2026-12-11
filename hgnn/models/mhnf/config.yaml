@@ -1,0 +1,7 @@
+# Sun et al., Implementation Details (lr, L2, width, channels and path length).
+# The epoch limit and patience use the shared training defaults.
+model: {hidden: 64, channels: 2, hops: 3}
+train: {lr: 0.05, weight_decay: 0.001, select: macro_f1}
+datasets:
+  imdb:
+    model: {hops: 4}

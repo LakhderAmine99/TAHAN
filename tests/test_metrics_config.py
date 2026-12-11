@@ -42,7 +42,7 @@ def test_two_hop_negatives():
 def test_config_overrides_and_variants():
     cfg = load_config('configs/dblp.yaml', ['model.heads=4', 'split=[0.6,0.2,0.2]'])
     assert cfg['model']['heads'] == 4 and cfg['split'] == [0.6, 0.2, 0.2]
-    assert cfg['model']['hidden_channels'] == 264
+    assert cfg['model']['hidden_channels'] == 256
     assert load_config('configs/dblp.yaml', ['model.variant=1'])['model']['uniform_type_specific']
     assert load_config('configs/dblp.yaml', ['model.variant=2'])['model']['mean_type_aware']
     assert not load_config('configs/dblp.yaml', ['model.variant=3'])['model']['normalize']

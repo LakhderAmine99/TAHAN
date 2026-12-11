@@ -13,7 +13,7 @@ from hgnn.config import load_config
 from main import TrainRunner
 
 FIGURES = {
-    6: ('model.hidden_channels', [64, 128, 256, 264, 512, 1024]),
+    6: ('model.hidden_channels', [64, 128, 256, 512, 1024]),
     7: ('model.heads', [2, 4, 6, 8, 12]),
     11: ('neighborhood.k_max', [25, 50, 100, 150, 200, 300]),
 }

@@ -1,0 +1,26 @@
+# Sun et al., Sec. V-A (width 64, patience 30); authors' ACM and DBLP
+# params.py supplies the branch sizes, dropouts, temperatures and learning rates.
+# Unlisted datasets use the shared optimizer/probe defaults and the branch
+# sizes below. Positive threshold and similarity block size are local choices.
+model:
+  hidden: 64
+  gnn_layers: 2
+  layers: 2
+  heads: 4
+  hops: 2
+  positive_threshold: 2
+  feature_dropout: 0.5
+  dropout: 0.1
+  attention_dropout: 0.1
+  temperature: 0.7
+  schema_weight: 0.5
+  chunk_size: 256
+train: {patience: 30, select: loss}
+probe: {lr: 0.01, weight_decay: 0.0, epochs: 200}
+datasets:
+  acm:
+    model: {layers: 6, heads: 6, feature_dropout: 0.2, schema_weight: 0.4}
+    train: {lr: 0.0001, weight_decay: 0.0, epochs: 1000}
+  dblp:
+    model: {gnn_layers: 3, layers: 5, heads: 3, hops: 1, temperature: 0.9, schema_weight: 0.1, feature_dropout: 0.4}
+    train: {lr: 0.0003, weight_decay: 0.0, epochs: 100}

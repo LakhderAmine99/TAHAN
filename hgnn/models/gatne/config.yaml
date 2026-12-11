@@ -1,0 +1,17 @@
+# Cen et al., Appendix A.1. Attention width, neighbor and minibatch sizes
+# are from the released src/utils.py. Use GATNE-I for attributed data.
+model:
+  variant: auto
+  hidden: 200
+  edge_dim: 10
+  attention_dim: 20
+  neighbors: 10
+  walks_per_node: 20
+  walk_length: 10
+  window: 5
+  pair_batch: 64
+  negatives: 5
+  alpha: 1.0
+  beta: 1.0
+  decoder: dot
+train: {lr: 0.001, weight_decay: 0.0, epochs: 50, patience: 1, select: roc_auc}

@@ -1,0 +1,22 @@
+# Zhang et al., Supplement A.2; author implementation code/args.py.
+# Venue quota also applies to the conference node type. Unspecified types use 10.
+model:
+  hidden: 128
+  rwr_visits: 100
+  restart: 0.5
+  neighbors: 10
+  type_limits: [[venue, 3], [conference, 3]]
+  walks_per_node: 10
+  walk_length: 30
+  window: 5
+  pair_batch: 200
+  negatives: 1
+  decoder: dot
+# Inference chunk size is a local memory setting.
+train: {lr: 0.001, weight_decay: 0.0, epochs: 50, eval_batch_size: 512, select: loss}
+probe: {lr: 0.01, weight_decay: 0.0, epochs: 200}
+datasets:
+  pubmed:
+    train: {select: roc_auc}
+  lastfm:
+    train: {select: roc_auc}

@@ -112,7 +112,7 @@ class TAHAN(nn.Module):
         target_type: str,
         neighbor_types: List[str],
         num_classes: int,
-        hidden_channels: int = 264,
+        hidden_channels: int = 256,
         heads: int = 8,
         negative_slope: float = 0.2,
         attn_dropout: float = 0.6,

@@ -1,0 +1,19 @@
+# Zeng et al., Table 3; DBLP k and path length from Sec. 5.5.
+# PageRank is iterated in target blocks. Restart, numerical limits and the
+# similarity width for datasets with featureless targets are local defaults.
+model:
+  hidden: 512
+  heads: 1
+  dropout: 0.4
+  agreement: 0.1
+  path_length: 5
+  neighbors: 84
+  restart: 0.15
+  ppr_steps: 80
+  ppr_tol: 0.000001
+  view_block: 32
+  featureless_dim: 64
+train: {lr: 0.01, weight_decay: 0.4, patience: 100, select: macro_f1}
+datasets:
+  dblp:
+    model: {path_length: 7, neighbors: 60}

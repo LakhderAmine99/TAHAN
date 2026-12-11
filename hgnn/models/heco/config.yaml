@@ -1,0 +1,27 @@
+# Wang et al. (KDD 2021), Table 5 / author code utils/params.py and data/pos.py.
+# Dataset-specific published values are below. Unlisted datasets use the
+# shared optimizer/probe defaults and sample all schema types. The common
+# contrastive fallbacks are temperature 0.7, feature dropout and weight 0.5.
+model:
+  hidden: 64
+  positives: 7
+  neighbors: 6
+  schema_samples: []
+  temperature: 0.7
+  schema_weight: 0.5
+  feature_dropout: 0.5
+  attention_dropout: 0.5
+  chunk_size: 256
+train: {select: loss}
+probe: {lr: 0.01, weight_decay: 0.0, epochs: 200}
+datasets:
+  acm:
+    model: {schema_samples: [[author, 7], [subject, 1]], temperature: 0.8, feature_dropout: 0.3}
+    train: {lr: 0.0008, weight_decay: 0.0, epochs: 10000, patience: 5}
+    probe: {lr: 0.05}
+  dblp:
+    model: {positives: 1000, schema_samples: [[paper, 6]], temperature: 0.9, feature_dropout: 0.4, attention_dropout: 0.35}
+    train: {lr: 0.0008, weight_decay: 0.0, epochs: 10000, patience: 30}
+  aminer:
+    model: {positives: 15, schema_samples: [[author, 3], [reference, 8]], temperature: 0.5, feature_dropout: 0.5}
+    train: {lr: 0.003, weight_decay: 0.0, epochs: 10000, patience: 40}
